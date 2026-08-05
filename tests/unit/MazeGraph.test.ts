@@ -185,4 +185,131 @@ describe("MazeGraph", () => {
     ];
     expect(() => new MazeGraph({ rows: 1, cols: 2, cells })).toThrow("start cell");
   });
+
+  it("commitRotatedOpenings updates openings and increments version", () => {
+    const cells = [
+      createCell(0, 0, openingsFromDirections(Direction.EAST), {
+        isStart: true,
+        rotatable: true,
+      }),
+      createCell(0, 1, openingsFromDirections(Direction.WEST), { isExitAnchor: true }),
+    ];
+    const graph = new MazeGraph({ rows: 1, cols: 2, cells });
+
+    const v0 = graph.version;
+    const newOpenings = openingsFromDirections(Direction.SOUTH);
+    graph.commitRotatedOpenings({ row: 0, col: 0 }, newOpenings);
+
+    expect(graph.version).toBe(v0 + 1);
+    const cell = graph.getCell({ row: 0, col: 0 });
+    expect(cell!.openings).toBe(newOpenings);
+  });
+
+  it("commitRotatedOpenings with same openings does not increment version", () => {
+    const cells = [
+      createCell(0, 0, openingsFromDirections(Direction.EAST), {
+        isStart: true,
+        rotatable: true,
+      }),
+      createCell(0, 1, openingsFromDirections(Direction.WEST), { isExitAnchor: true }),
+    ];
+    const graph = new MazeGraph({ rows: 1, cols: 2, cells });
+
+    const v0 = graph.version;
+    const sameOpenings = openingsFromDirections(Direction.EAST);
+    graph.commitRotatedOpenings({ row: 0, col: 0 }, sameOpenings);
+
+    expect(graph.version).toBe(v0);
+  });
+
+  it("unmatched rotated opening cannot be traversed", () => {
+    // Start has E, rotatable has W+E, exit has W
+    // After rotating rotatable: W+E -> N+S => no reciprocal connection
+    const cells = [
+      createCell(0, 0, openingsFromDirections(Direction.EAST), { isStart: true }),
+      createCell(0, 1, openingsFromDirections(Direction.WEST, Direction.EAST), {
+        rotatable: true,
+      }),
+      createCell(0, 2, openingsFromDirections(Direction.WEST), { isExitAnchor: true }),
+    ];
+    const graph = new MazeGraph({ rows: 1, cols: 3, cells });
+
+    // Before rotation: can move through
+    expect(graph.canMove({ row: 0, col: 0 }, Direction.EAST)).toBe(true);
+    expect(graph.canMove({ row: 0, col: 1 }, Direction.EAST)).toBe(true);
+
+    // Rotate: W+E -> N+S
+    const newOpenings = openingsFromDirections(Direction.NORTH, Direction.SOUTH);
+    graph.commitRotatedOpenings({ row: 0, col: 1 }, newOpenings);
+
+    // After rotation: cannot move through
+    expect(graph.canMove({ row: 0, col: 0 }, Direction.EAST)).toBe(false);
+    expect(graph.canMove({ row: 0, col: 1 }, Direction.EAST)).toBe(false);
+  });
+
+  it("newly matched rotated opening becomes traversable after commit", () => {
+    // S─R (R initially opens N only, neighbor S opens S toward R)
+    // After rotating R: N -> E, but add a cell to the east
+    const cells = [
+      createCell(0, 0, openingsFromDirections(Direction.SOUTH), { isStart: true }),
+      createCell(1, 0, openingsFromDirections(Direction.NORTH, Direction.EAST), {
+        rotatable: true,
+      }),
+      createCell(1, 1, openingsFromDirections(Direction.WEST), { isExitAnchor: true }),
+    ];
+    const graph = new MazeGraph({ rows: 2, cols: 2, cells });
+
+    // Before: can move S->R via N-S reciprocal, and R->E via E-W reciprocal
+    expect(graph.canMove({ row: 1, col: 0 }, Direction.EAST)).toBe(true);
+
+    // Rotate R(N,E) -> (E,S): now opens E and S
+    const newOpenings = openingsFromDirections(Direction.EAST, Direction.SOUTH);
+    graph.commitRotatedOpenings({ row: 1, col: 0 }, newOpenings);
+
+    // R still connects east
+    expect(graph.canMove({ row: 1, col: 0 }, Direction.EAST)).toBe(true);
+    // R no longer connects north (was N, now S)
+    expect(graph.canMove({ row: 1, col: 0 }, Direction.NORTH)).toBe(false);
+  });
+
+  it("connected neighbors reflect committed state only", () => {
+    const cells = [
+      createCell(0, 0, openingsFromDirections(Direction.EAST), { isStart: true }),
+      createCell(0, 1, openingsFromDirections(Direction.WEST, Direction.EAST), {
+        rotatable: true,
+      }),
+      createCell(0, 2, openingsFromDirections(Direction.WEST), { isExitAnchor: true }),
+    ];
+    const graph = new MazeGraph({ rows: 1, cols: 3, cells });
+
+    // Before rotation
+    const neighborsBefore = graph.getConnectedNeighbors({ row: 0, col: 1 });
+    expect(neighborsBefore).toHaveLength(2);
+
+    // Rotate to N+S
+    const newOpenings = openingsFromDirections(Direction.NORTH, Direction.SOUTH);
+    graph.commitRotatedOpenings({ row: 0, col: 1 }, newOpenings);
+
+    const neighborsAfter = graph.getConnectedNeighbors({ row: 0, col: 1 });
+    expect(neighborsAfter).toHaveLength(0); // no reciprocal connections
+  });
+
+  it("graph internal data remains protected from mutation via getCell", () => {
+    const cells = [
+      createCell(0, 0, openingsFromDirections(Direction.EAST), {
+        isStart: true,
+        rotatable: true,
+      }),
+      createCell(0, 1, openingsFromDirections(Direction.WEST), { isExitAnchor: true }),
+    ];
+    const graph = new MazeGraph({ rows: 1, cols: 2, cells });
+
+    // Mutate the copy
+    const cellCopy = graph.getCell({ row: 0, col: 0 })!;
+    cellCopy.openings = 0;
+
+    // Internal data unaffected
+    const cellAgain = graph.getCell({ row: 0, col: 0 })!;
+    expect(cellAgain.openings).not.toBe(0);
+  });
 });

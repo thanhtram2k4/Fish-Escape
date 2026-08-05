@@ -84,6 +84,96 @@ describe("rotateOpenings90CW", () => {
     expect(hasOpening(rotated, Direction.NORTH)).toBe(false);
     expect(hasOpening(rotated, Direction.WEST)).toBe(false);
   });
+
+  it("clockwise: North maps to East", () => {
+    const mask = openingsFromDirections(Direction.NORTH);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.EAST)).toBe(true);
+    expect(getOpenDirections(rotated)).toHaveLength(1);
+  });
+
+  it("clockwise: East maps to South", () => {
+    const mask = openingsFromDirections(Direction.EAST);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.SOUTH)).toBe(true);
+    expect(getOpenDirections(rotated)).toHaveLength(1);
+  });
+
+  it("clockwise: South maps to West", () => {
+    const mask = openingsFromDirections(Direction.SOUTH);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.WEST)).toBe(true);
+    expect(getOpenDirections(rotated)).toHaveLength(1);
+  });
+
+  it("clockwise: West maps to North", () => {
+    const mask = openingsFromDirections(Direction.WEST);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.NORTH)).toBe(true);
+    expect(getOpenDirections(rotated)).toHaveLength(1);
+  });
+
+  it("straight tile rotates correctly (E-W -> N-S)", () => {
+    const mask = openingsFromDirections(Direction.EAST, Direction.WEST);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.NORTH)).toBe(true);
+    expect(hasOpening(rotated, Direction.SOUTH)).toBe(true);
+    expect(hasOpening(rotated, Direction.EAST)).toBe(false);
+    expect(hasOpening(rotated, Direction.WEST)).toBe(false);
+  });
+
+  it("corner tile rotates correctly (N-E -> E-S)", () => {
+    const mask = openingsFromDirections(Direction.NORTH, Direction.EAST);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.EAST)).toBe(true);
+    expect(hasOpening(rotated, Direction.SOUTH)).toBe(true);
+    expect(getOpenDirections(rotated)).toHaveLength(2);
+  });
+
+  it("T-junction rotates correctly (N-E-S -> E-S-W)", () => {
+    const mask = openingsFromDirections(Direction.NORTH, Direction.EAST, Direction.SOUTH);
+    const rotated = rotateOpenings90CW(mask);
+    expect(hasOpening(rotated, Direction.EAST)).toBe(true);
+    expect(hasOpening(rotated, Direction.SOUTH)).toBe(true);
+    expect(hasOpening(rotated, Direction.WEST)).toBe(true);
+    expect(hasOpening(rotated, Direction.NORTH)).toBe(false);
+  });
+
+  it("cross remains cross after rotation", () => {
+    const mask = openingsFromDirections(
+      Direction.NORTH,
+      Direction.EAST,
+      Direction.SOUTH,
+      Direction.WEST,
+    );
+    const rotated = rotateOpenings90CW(mask);
+    expect(rotated).toBe(mask);
+  });
+
+  it("empty remains empty after rotation", () => {
+    const mask = 0;
+    const rotated = rotateOpenings90CW(mask);
+    expect(rotated).toBe(0);
+  });
+
+  it("four rotations restore original for all tile types", () => {
+    const masks = [
+      openingsFromDirections(Direction.NORTH), // dead-end
+      openingsFromDirections(Direction.NORTH, Direction.SOUTH), // straight
+      openingsFromDirections(Direction.NORTH, Direction.EAST), // corner
+      openingsFromDirections(Direction.NORTH, Direction.EAST, Direction.SOUTH), // T
+      openingsFromDirections(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST), // cross
+      0, // empty
+    ];
+
+    for (const mask of masks) {
+      let rotated = mask;
+      for (let i = 0; i < 4; i++) {
+        rotated = rotateOpenings90CW(rotated);
+      }
+      expect(rotated).toBe(mask);
+    }
+  });
 });
 
 describe("MazeCell", () => {

@@ -14,3 +14,9 @@ export const CAT_DELAY_SECONDS = 10;
 
 /** Direction buffer window in milliseconds. */
 export const DIRECTION_BUFFER_MS = 150;
+
+/** Rotation animation duration in milliseconds. */
+export const ROTATION_DURATION_MS = 180;
+
+/** Cooldown after rotation completes in milliseconds. */
+export const ROTATION_COOLDOWN_MS = 350;

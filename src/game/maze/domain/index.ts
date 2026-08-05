@@ -23,3 +23,11 @@ export {
 } from "./MazeCell";
 export { MazeGraph, type MazeGraphConfig } from "./MazeGraph";
 export { validateMazeLevel, type ValidationResult } from "./MazeValidator";
+export {
+  RotationCoordinator,
+  TileRotationState,
+  RotationRejection,
+  type RotationResult,
+  type RotatableCellState,
+  type OccupancyQuery,
+} from "./RotationCoordinator";

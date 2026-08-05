@@ -89,6 +89,16 @@ export class FishController {
     return this._currentDirection;
   }
 
+  /** The cell the fish is currently moving toward, or null if idle. */
+  get targetCell(): CellPosition | null {
+    return this.targetGridPos ? { ...this.targetGridPos } : null;
+  }
+
+  /** Whether the fish is currently in transit between cells. */
+  get isInTransit(): boolean {
+    return this._movementState === "moving" && this.targetGridPos !== null;
+  }
+
   get enabled(): boolean {
     return this._enabled;
   }

@@ -182,6 +182,11 @@ export class MazeRenderer {
     }
   }
 
+  /** Re-render the maze (call after rotation commits). */
+  refresh(): void {
+    this.render();
+  }
+
   destroy(): void {
     this.graphics.destroy();
   }

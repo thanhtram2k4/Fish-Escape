@@ -6,6 +6,7 @@
 import { Direction, ALL_DIRECTIONS, rowDelta, colDelta, oppositeDirection } from "./Direction";
 import {
   type CellPosition,
+  type OpeningsMask,
   type MazeCellData,
   type CellOccupant,
   cellOpensToward,
@@ -164,6 +165,15 @@ export class MazeGraph {
     cell.openings = rotateOpenings90CW(cell.openings);
     this._version++;
     return true;
+  }
+
+  /** Commit a pre-computed rotated openings mask. Used by RotationCoordinator. */
+  commitRotatedOpenings(pos: CellPosition, newOpenings: OpeningsMask): void {
+    const cell = this.getCellDirect(pos);
+    if (!cell) return;
+    const changed = cell.openings !== newOpenings;
+    cell.openings = newOpenings;
+    if (changed) this._version++;
   }
 
   /** Clear all occupants (for restart). */

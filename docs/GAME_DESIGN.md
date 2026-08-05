@@ -33,13 +33,18 @@
 - Two adjacent tiles connect only if both share an open edge on their shared side (reciprocal openings).
 - Some tiles are marked as rotatable junction tiles.
 
-## Tile Rotation Rules
+## Tile Rotation Rules (Phase 03)
 
-- Only designated junction tiles can rotate.
+- Only designated junction tiles can rotate (12 tiles in the current maze).
 - Rotation is always 90 degrees clockwise.
+- Default animation duration: 180ms.
+- Default cooldown after animation: 350ms.
 - Rotation animates visually; connectivity updates only when animation completes.
-- A tile occupied by the fish or cat cannot be rotated.
+- A tile occupied by the fish (or targeted by in-progress movement) cannot be rotated.
+- A tile already rotating or in cooldown rejects further rotation requests.
+- Rejected rotations show a brief red flash (200ms).
 - Rotating a tile invalidates the cat's current path (forces re-pathfinding).
+- Occupancy rejection reasons: Occupied, InTransit, Rotating, Cooldown, NotRotatable, InvalidPosition, GameNotPlaying.
 
 ## Cat Chase Rules
 

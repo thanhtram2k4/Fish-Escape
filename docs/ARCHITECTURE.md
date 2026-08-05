@@ -151,8 +151,57 @@ Separation: `maze/domain/` has no Phaser imports. `maze/rendering/MazeRenderer` 
 - Prevents browser scrolling on arrow keys.
 - Cleans up all listeners on `destroy()` to avoid duplicates across scene restarts.
 
+## Rotation System (Implemented Phase 03)
+
+### RotationCoordinator (Pure TypeScript)
+- Manages rotation lifecycle for all rotatable cells: Idle -> Rotating -> Cooldown -> Idle.
+- Validates rotation requests against: occupancy, in-transit conflicts, rotation state, cooldown, game state.
+- Returns typed `RotationResult` with specific `RotationRejection` reasons (not error strings).
+- Animation does NOT commit openings — graph uses old openings until animation completes.
+- On completion, atomically commits new openings via `MazeGraph.commitRotatedOpenings()`.
+- Graph version increments exactly once per committed rotation.
+- Provides `getVisualAngleDegrees()` for rendering the animated rotation.
+- `reset()` restores all tiles to initial orientations and Idle state.
+
+### OccupancyQuery Interface
+- Decouples rotation coordinator from fish/cat implementation details.
+- `isCellOccupiedOrTargeted(row, col)` — checks if actor is on or moving to this cell.
+- `isEdgeTraversalConflict(row, col)` — checks if actor is traversing an edge connected to this cell.
+- Conservative rule: if in doubt, reject the rotation.
+
+### Graph Version Lifecycle
+- Initial graph version = 0.
+- Rejected rotations do not change version.
+- Animation start does not change version.
+- Committed rotation increments version exactly once.
+- Scene restart restores initial version behavior (new graph instance).
+
+### Separation: Pending vs Committed
+- During animation: visual shows interpolated rotation, but graph still uses old openings.
+- At animation completion: new openings committed atomically, version incremented.
+- `RotatableTileView` reads `getVisualAngleDegrees()` for smooth animation.
+- `MazeGraph.canMove()` always uses committed openings only.
+
+### RotatableTileView (Phaser layer)
+- Draws subtle border glow and rotation-arrow indicator on idle rotatable tiles.
+- Hover state shows stronger outline.
+- Rotating state shows orange highlight.
+- Cooldown state shows dimmed indicator.
+- Rejection flash shows brief red highlight (200ms).
+
+### TilePointerController (Phaser layer)
+- Converts pointer coordinates to grid positions.
+- Left-click only. Right-click ignored.
+- Cleans up listeners on destroy.
+- Does not trigger on drag.
+
+### FishController Extensions (Phase 03)
+- Exposes read-only `targetCell` (cell being moved toward, or null).
+- Exposes read-only `isInTransit` (whether currently interpolating between cells).
+- These are used by `OccupancyQuery` to protect rotation safety.
+
 ## Testing Strategy
 
-- **Unit tests (Vitest):** Direction, MazeCell, MazeGraph, MazeValidator, FishMovement, GameStateMachine.
-- **Browser tests (Playwright):** Scene transitions, maze readiness, fish position, movement validity, wall blocking, restart cleanup.
+- **Unit tests (Vitest):** Direction, MazeCell, MazeGraph, MazeValidator, FishMovement, GameStateMachine, RotationCoordinator.
+- **Browser tests (Playwright):** Scene transitions, maze readiness, fish position, movement validity, wall blocking, restart cleanup, tile rotation, graph version, cooldown, occupancy rejection, scene re-entry.
 - Pure domain logic has zero Phaser imports and is fully unit-testable.

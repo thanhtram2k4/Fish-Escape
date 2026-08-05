@@ -69,13 +69,19 @@ vercel            # preview deployment (requires approval)
 vercel --prod     # production deployment (HUMAN APPROVAL REQUIRED)
 ```
 
-## Current State (Phase 02)
+## Current State (Phase 03)
 
 A gray-box 15x11 maze is rendered and the fish can navigate through it
 using WASD or arrow keys. Walls block movement. The maze has a start position,
 multiple intersections, loops, dead ends, and three exit anchors.
 
-**Not yet implemented:** tile rotation, cat AI, blind-box endings, final art, audio.
+12 selected maze tiles are rotatable. Rotatable tiles glow with a subtle
+blue border and a circular-arrow indicator. Click a glowing tile to rotate
+it clockwise by 90 degrees. Rotation takes ~180ms and has a ~350ms cooldown.
+Tiles occupied by the fish cannot be rotated. The graph updates atomically
+when the rotation animation completes.
+
+**Not yet implemented:** cat AI, blind-box endings, final art, audio.
 
 ## Scope Exclusions
 
