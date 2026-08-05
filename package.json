@@ -6,16 +6,19 @@
   "description": "Fish Escape: Blindbox Maze — a browser maze-chase game built with Phaser 3",
   "scripts": {
     "dev": "vite",
+    "dev:e2e": "vite --mode e2e",
     "build": "tsc && vite build",
+    "build:e2e": "tsc && vite build --mode e2e",
     "preview": "vite preview",
+    "preview:e2e": "vite preview --port 4173",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"*.{json,md}\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"*.{json,md}\"",
     "lint": "eslint src/ tests/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "npx playwright test",
-    "test:browser:stable": "node scripts/test-browser-stable.js",
+    "test:browser": "npm run build:e2e && npx playwright test",
+    "test:browser:stable": "npm run build:e2e && node scripts/test-browser-stable.js",
     "quality": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {

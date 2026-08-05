@@ -89,8 +89,10 @@ Allowed commands:
 
 ## Test instrumentation
 
-- Test mutation bridges (advanceTime) must never be exposed in production deploys.
-- Build with `STRIP_TEST_HOOKS=true npm run build` for production.
+- Test instrumentation is opt-in via Vite `e2e` mode (`--mode e2e`).
+- `npm run build` (production) must never expose TestBridge, advanceTime, or any mutation helper.
+- `npm run build:e2e` includes test bridge for Playwright.
+- Do not add test bridge code without gating on `__ENABLE_TEST_BRIDGE__`.
 - Do not accept browser test flakiness solved only by increasing retries.
 - All browser tests must pass with `--retries=0` consistently.
 - Use `pressEscape` helper (key hold pattern) for reliable Escape detection.

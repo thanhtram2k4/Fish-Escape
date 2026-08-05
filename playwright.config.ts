@@ -10,7 +10,8 @@ export default defineConfig({
     viewport: { width: 1280, height: 720 },
   },
   webServer: {
-    command: "npm run preview -- --port 4173",
+    // Serve the E2E build (built by npm run test:browser before Playwright runs)
+    command: "npm run preview:e2e",
     port: 4173,
     reuseExistingServer: true,
     timeout: 30000,

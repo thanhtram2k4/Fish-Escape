@@ -1,16 +1,17 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@game": resolve(__dirname, "src/game"),
     },
   },
   define: {
-    // Test mutation helpers (advanceTime) are included unless explicitly stripped.
-    // For a real production deploy, build with: STRIP_TEST_HOOKS=true npm run build
-    __STRIP_TEST_HOOKS__: JSON.stringify(process.env.STRIP_TEST_HOOKS === "true"),
+    // Test bridge is enabled only in explicit "e2e" mode.
+    // npm run dev / npm run build: __ENABLE_TEST_BRIDGE__ = false (no bridge)
+    // npm run dev:e2e / npm run build:e2e: __ENABLE_TEST_BRIDGE__ = true
+    __ENABLE_TEST_BRIDGE__: JSON.stringify(mode === "e2e"),
   },
   build: {
     outDir: "dist",
@@ -28,4 +29,4 @@ export default defineConfig({
     port: 3000,
     open: true,
   },
-});
+}));

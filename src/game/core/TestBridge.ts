@@ -1,6 +1,8 @@
 /**
- * Test bridge — exposes minimal game state for Playwright tests.
- * Not visible in production UI.
+ * Test bridge — exposes game state for Playwright tests.
+ * Only active when __ENABLE_TEST_BRIDGE__ is true (Vite "e2e" mode).
+ * In normal dev and production builds, all functions are no-ops
+ * and dead-code eliminated by the bundler.
  */
 
 import { type Direction } from "../maze/domain";
@@ -52,7 +54,6 @@ export interface TestBridge {
   gameState?: string;
   resultOutcome?: string | null;
   catchCount?: number;
-  /** Advance game time by ms (test-only, dev builds). */
   advanceTime?: (ms: number) => void;
 }
 
@@ -72,6 +73,7 @@ export function initTestBridge(): void {
 }
 
 export function updateTestBridge(sceneName: string, ready: boolean): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.currentScene = sceneName;
     window.__FISH_ESCAPE_TEST__.ready = ready;
@@ -86,6 +88,7 @@ export function updateTestBridgeFish(
   targetRow?: number,
   targetCol?: number,
 ): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.fish = {
       row,
@@ -99,6 +102,7 @@ export function updateTestBridgeFish(
 }
 
 export function updateTestBridgeMaze(ready: boolean): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.mazeReady = ready;
   }
@@ -108,6 +112,7 @@ export function updateTestBridgeRotation(
   rotatableTiles: TestBridgeRotatableTile[],
   graphVersion: number,
 ): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.rotation = {
       rotatableTiles,
@@ -117,30 +122,35 @@ export function updateTestBridgeRotation(
 }
 
 export function updateTestBridgeCat(cat: TestBridgeCat): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.cat = cat;
   }
 }
 
 export function updateTestBridgeCountdown(countdown: TestBridgeCountdown): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.countdown = countdown;
   }
 }
 
 export function updateTestBridgeGameState(state: string): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.gameState = state;
   }
 }
 
 export function updateTestBridgeResult(outcome: string | null): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.resultOutcome = outcome;
   }
 }
 
 export function updateTestBridgeCatchCount(count: number): void {
+  if (!__ENABLE_TEST_BRIDGE__) return;
   if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
     window.__FISH_ESCAPE_TEST__.catchCount = count;
   }

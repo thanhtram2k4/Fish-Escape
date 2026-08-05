@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 
 /**
- * Build-time flag. When true, test mutation helpers (advanceTime) are stripped.
- * Set STRIP_TEST_HOOKS=true at build time for production deploys.
+ * Compile-time flag. True only in Vite "e2e" mode.
+ * Controls whether the TestBridge global is created and updated.
+ * False by default in both development and production builds.
  */
-declare const __STRIP_TEST_HOOKS__: boolean;
+declare const __ENABLE_TEST_BRIDGE__: boolean;

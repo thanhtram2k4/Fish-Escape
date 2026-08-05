@@ -267,13 +267,15 @@ Separation: `maze/domain/` has no Phaser imports. `maze/rendering/MazeRenderer` 
 - Hidden on restart, destroyed on scene shutdown.
 - No ephemeral text objects created per frame.
 
-## Test Instrumentation Boundary (Phase 04.1)
+## Test Instrumentation Boundary (Phase 04.2)
 
-- `initTestBridge()` creates `window.__FISH_ESCAPE_TEST__` in all builds for read-only diagnostics.
-- Mutation helpers (`advanceTime`) are gated on `__STRIP_TEST_HOOKS__` (Vite define).
-- Default builds (`npm run build`) include mutation helpers for Playwright test compatibility.
-- Production deploys should use `STRIP_TEST_HOOKS=true npm run build` to strip them.
-- The `__STRIP_TEST_HOOKS__` flag is dead-code-eliminated by Vite/Rollup at build time.
+- `__ENABLE_TEST_BRIDGE__` is a compile-time constant set by Vite's mode.
+- `vite --mode e2e` / `vite build --mode e2e`: `__ENABLE_TEST_BRIDGE__ = true`.
+- `vite` / `vite build` (default): `__ENABLE_TEST_BRIDGE__ = false`.
+- When false, `initTestBridge()` is not called and all `updateTestBridge*()` functions early-return. Vite/Rollup dead-code-eliminates all test bridge code from the bundle.
+- Production build (`npm run build`) has zero `__FISH_ESCAPE_TEST__`, zero `advanceTime`, zero `updateTestBridge` in the output.
+- No manual environment variable is required for production safety.
+- E2E build (`npm run build:e2e`) includes the full test bridge for Playwright.
 - No visible cheat controls are rendered in any build.
 
 ## Testing Strategy

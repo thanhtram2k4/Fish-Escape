@@ -42,18 +42,26 @@ Open `http://localhost:3000` in a browser.
 
 ## Available Scripts
 
-| Script                 | Description                         |
-| ---------------------- | ----------------------------------- |
-| `npm run dev`          | Start Vite dev server               |
-| `npm run build`        | TypeScript check + production build |
-| `npm run preview`      | Preview production build locally    |
-| `npm run format`       | Format code with Prettier           |
-| `npm run format:check` | Check formatting                    |
-| `npm run lint`         | Lint with ESLint                    |
-| `npm run typecheck`    | Type-check with `tsc --noEmit`      |
-| `npm run test`         | Run Vitest unit tests               |
-| `npm run test:browser` | Run Playwright browser smoke tests  |
-| `npm run quality`      | Run all quality gates (CI-safe)     |
+| Script                 | Description                                |
+| ---------------------- | ------------------------------------------ |
+| `npm run dev`          | Start Vite dev server (no test bridge)     |
+| `npm run dev:e2e`      | Start dev server with test bridge enabled  |
+| `npm run build`        | Production build (no test instrumentation) |
+| `npm run build:e2e`    | E2E build (test bridge included)           |
+| `npm run preview`      | Preview production build locally           |
+| `npm run format`       | Format code with Prettier                  |
+| `npm run format:check` | Check formatting                           |
+| `npm run lint`         | Lint with ESLint                           |
+| `npm run typecheck`    | Type-check with `tsc --noEmit`             |
+| `npm run test`         | Run Vitest unit tests                      |
+| `npm run test:browser` | Build E2E + run Playwright browser tests   |
+| `npm run quality`      | Run all quality gates (CI-safe)            |
+
+### Test Instrumentation
+
+Test instrumentation (TestBridge, advanceTime) is **opt-in** via Vite's `e2e` mode.
+`npm run build` produces a production-safe build with no test bridge — no manual
+environment variable is needed. Playwright tests use `npm run build:e2e` automatically.
 
 ## Development Workflow
 

@@ -234,7 +234,7 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
     this.gameState.transition(GamePhase.PLAYING);
 
     // Set up test bridge time advancement (stripped with STRIP_TEST_HOOKS=true)
-    if (!__STRIP_TEST_HOOKS__ && typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    if (__ENABLE_TEST_BRIDGE__ && typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
       window.__FISH_ESCAPE_TEST__.advanceTime = (ms: number) => {
         this.advanceGameTime(ms);
       };
@@ -773,7 +773,7 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
     }
 
     // Clean up test bridge advanceTime
-    if (!__STRIP_TEST_HOOKS__ && typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    if (__ENABLE_TEST_BRIDGE__ && typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
       window.__FISH_ESCAPE_TEST__.advanceTime = undefined;
     }
 

@@ -169,28 +169,42 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
     await goToGameplay(page);
     await advanceTime(page, 10100);
 
-    // Find a rotatable tile away from cat and fish
+    // Find a rotatable tile not occupied by cat or fish
+    const tileInfo = await page.evaluate(() => {
+      const rotation = window.__FISH_ESCAPE_TEST__?.rotation;
+      const fish = window.__FISH_ESCAPE_TEST__?.fish;
+      const cat = window.__FISH_ESCAPE_TEST__?.cat;
+      if (!rotation || !fish) return null;
+      const tile = rotation.rotatableTiles.find((t) => {
+        if (t.row === fish.row && t.col === fish.col) return false;
+        if (cat?.currentCell?.row === t.row && cat?.currentCell?.col === t.col) return false;
+        if (cat?.targetCell?.row === t.row && cat?.targetCell?.col === t.col) return false;
+        return true;
+      });
+      return tile ? { row: tile.row, col: tile.col } : null;
+    });
+    expect(tileInfo).not.toBeNull();
+
+    const vBefore = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion);
+
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
-
-    // Tile (8,4) — far from fish start (5,0) and cat spawn (0,1)
-    const coords = getMazeClickCoords(box!, 8, 4);
+    const coords = getMazeClickCoords(box!, tileInfo!.row, tileInfo!.col);
     await page.mouse.click(coords.x, coords.y);
 
+    // Wait for graph version to increment
     await page.waitForFunction(
-      () => {
-        const tile = window.__FISH_ESCAPE_TEST__?.rotation?.rotatableTiles.find(
-          (t) => t.row === 8 && t.col === 4,
-        );
-        return tile?.state === "Cooldown" || tile?.state === "Idle";
+      (vBefore) => {
+        const gv = window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion ?? 0;
+        return gv > (vBefore ?? 0);
       },
+      vBefore,
       { timeout: 5000 },
     );
 
-    // Should have rotated (version incremented)
-    const rotation = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.rotation);
-    expect(rotation!.graphVersion).toBeGreaterThan(0);
+    const vAfter = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion);
+    expect(vAfter).toBe(vBefore! + 1);
   });
 
   test("19. restart restores ten-second countdown", async ({ page }) => {

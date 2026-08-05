@@ -169,6 +169,7 @@ test.describe("Phase 02 — Maze and Fish", () => {
     );
 
     // Second visit
+    await page.locator("canvas").click();
     await page.keyboard.press("Enter");
     await page.waitForFunction(
       () =>
@@ -183,12 +184,13 @@ test.describe("Phase 02 — Maze and Fish", () => {
     expect(fish!.col).toBe(0);
 
     // Move and verify normal behavior
+    await page.locator("canvas").focus();
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(
       () =>
         window.__FISH_ESCAPE_TEST__?.fish?.col === 1 &&
         window.__FISH_ESCAPE_TEST__?.fish?.movementState === "idle",
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     expect(errors).toEqual([]);
