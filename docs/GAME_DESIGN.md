@@ -12,12 +12,12 @@
 
 ## Controls
 
-| Input         | Action                          |
-| ------------- | ------------------------------- |
-| WASD / Arrows | Move fish                       |
-| Mouse click   | Rotate a rotatable tile 90° CW  |
-| Enter         | Activate primary menu action    |
-| Escape        | Return to menu / pause          |
+| Input         | Action                         |
+| ------------- | ------------------------------ |
+| WASD / Arrows | Move fish                      |
+| Mouse click   | Rotate a rotatable tile 90° CW |
+| Enter         | Activate primary menu action   |
+| Escape        | Return to menu / pause         |
 
 ## Fish Movement
 
@@ -25,6 +25,7 @@
 - The fish can only move through open edges shared between adjacent tiles.
 - Movement is smooth-animated between tile centers.
 - The fish cannot move through walls.
+- Speed: 180 pixels/second.
 
 ## Maze Rules
 
@@ -40,22 +41,39 @@
 - Default animation duration: 180ms.
 - Default cooldown after animation: 350ms.
 - Rotation animates visually; connectivity updates only when animation completes.
-- A tile occupied by the fish (or targeted by in-progress movement) cannot be rotated.
+- A tile occupied by the fish or cat (or targeted by in-progress movement) cannot be rotated.
 - A tile already rotating or in cooldown rejects further rotation requests.
 - Rejected rotations show a brief red flash (200ms).
 - Rotating a tile invalidates the cat's current path (forces re-pathfinding).
 - Occupancy rejection reasons: Occupied, InTransit, Rotating, Cooldown, NotRotatable, InvalidPosition, GameNotPlaying.
 
-## Cat Chase Rules
+## Cat Chase Rules (Phase 04)
 
-- The cat enters the maze exactly 10 seconds after the run begins.
-- The cat uses A* pathfinding on the current maze graph to chase the fish.
+- The cat enters the maze exactly 10 seconds (10000ms) after gameplay starts.
+- A visible countdown shows seconds remaining before the cat arrives.
+- The cat spawns at position (0, 1) — top-left area of the maze.
+- The cat uses deterministic A* pathfinding on the current maze graph.
+- Cat speed: 150 pixels/second (slightly slower than the fish).
 - The cat recalculates its path when:
-  - A tile rotation completes (path invalidated).
+  - A tile rotation commits (graph version changes).
   - The fish moves to a new tile.
-  - The current path becomes blocked.
-- If no path exists, the cat waits until one opens.
-- The cat moves slightly slower than the fish to keep gameplay fair.
+  - The current path becomes invalid or exhausted.
+  - A fallback interval (500ms) expires.
+  - The cat was blocked and a retry interval (400ms) expires.
+- If no path exists, the cat enters a Blocked state, shows a "?" indicator, and retries.
+- The cat never crosses walls or invalid edges.
+- Catch radius: 18 pixels — the cat catches the fish when pixel distance is within this radius.
+- Catch occurs exactly once per run.
+- After catch: fish movement stops, a loss result overlay appears.
+
+## Cat State Machine
+
+- **Dormant**: Before countdown completes. Cat is invisible, no occupancy.
+- **Spawning**: Cat appears at spawn cell, requests initial path.
+- **Chasing**: Cat follows A* path, interpolates between cell centers.
+- **Blocked**: No path available. Cat waits and retries periodically.
+- **Catching**: Cat reached the fish. Movement stops, catch result emitted.
+- **Disabled**: After result, shutdown, or cleanup.
 
 ## Blind-Box Ending Rules
 

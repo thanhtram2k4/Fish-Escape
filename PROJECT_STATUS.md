@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 03 — Rotatable Maze Tiles (COMPLETE — awaiting human approval)
+Phase 04 — Cat AI and Chase (COMPLETE — awaiting human approval)
 
 ## Phase Status
 
@@ -14,6 +14,7 @@ All quality gates passed. Ready for human review.
 - [x] Phase 01: Web foundation
 - [x] Phase 02: Maze domain and fish movement
 - [x] Phase 03: Rotatable maze tiles
+- [x] Phase 04: Cat AI and chase
 
 ## Quality Gate Results
 
@@ -22,9 +23,9 @@ All quality gates passed. Ready for human review.
 | format:check | PASS   | All files formatted  |
 | lint         | PASS   | No errors            |
 | typecheck    | PASS   | No errors            |
-| test (unit)  | PASS   | 130/130 tests passed |
+| test (unit)  | PASS   | 189/189 tests passed |
 | build        | PASS   | dist/ generated      |
-| test:browser | PASS   | 24/24 tests passed   |
+| test:browser | PASS   | 42/42 tests passed   |
 
 ## Known Issues
 
@@ -32,8 +33,8 @@ None.
 
 ## Next Proposed Phase
 
-Phase 04 — Cat AI and Chase
+Phase 05 — Blind-Box Endings
 
 ## Approval Required
 
-Human approval required before starting Phase 04.
+Human approval required before starting Phase 05.

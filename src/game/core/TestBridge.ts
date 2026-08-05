@@ -13,6 +13,24 @@ export interface TestBridgeRotatableTile {
   visualAngle: number;
 }
 
+export interface TestBridgeCat {
+  state: string;
+  currentCell: { row: number; col: number } | null;
+  targetCell: { row: number; col: number } | null;
+  isInTransit: boolean;
+  pathStatus: string | null;
+  pathLength: number;
+  plannedGraphVersion: number;
+  catchTriggered: boolean;
+}
+
+export interface TestBridgeCountdown {
+  state: string;
+  remainingMs: number;
+  remainingSeconds: number;
+  hasActivated: boolean;
+}
+
 export interface TestBridge {
   ready: boolean;
   currentScene: string;
@@ -29,6 +47,13 @@ export interface TestBridge {
     rotatableTiles: TestBridgeRotatableTile[];
     graphVersion: number;
   };
+  cat?: TestBridgeCat;
+  countdown?: TestBridgeCountdown;
+  gameState?: string;
+  resultOutcome?: string | null;
+  catchCount?: number;
+  /** Advance game time by ms (test-only, dev builds). */
+  advanceTime?: (ms: number) => void;
 }
 
 declare global {
@@ -88,5 +113,35 @@ export function updateTestBridgeRotation(
       rotatableTiles,
       graphVersion,
     };
+  }
+}
+
+export function updateTestBridgeCat(cat: TestBridgeCat): void {
+  if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    window.__FISH_ESCAPE_TEST__.cat = cat;
+  }
+}
+
+export function updateTestBridgeCountdown(countdown: TestBridgeCountdown): void {
+  if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    window.__FISH_ESCAPE_TEST__.countdown = countdown;
+  }
+}
+
+export function updateTestBridgeGameState(state: string): void {
+  if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    window.__FISH_ESCAPE_TEST__.gameState = state;
+  }
+}
+
+export function updateTestBridgeResult(outcome: string | null): void {
+  if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    window.__FISH_ESCAPE_TEST__.resultOutcome = outcome;
+  }
+}
+
+export function updateTestBridgeCatchCount(count: number): void {
+  if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    window.__FISH_ESCAPE_TEST__.catchCount = count;
   }
 }

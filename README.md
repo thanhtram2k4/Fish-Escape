@@ -69,19 +69,31 @@ vercel            # preview deployment (requires approval)
 vercel --prod     # production deployment (HUMAN APPROVAL REQUIRED)
 ```
 
-## Current State (Phase 03)
+## Current State (Phase 04)
 
 A gray-box 15x11 maze is rendered and the fish can navigate through it
 using WASD or arrow keys. Walls block movement. The maze has a start position,
 multiple intersections, loops, dead ends, and three exit anchors.
 
-12 selected maze tiles are rotatable. Rotatable tiles glow with a subtle
-blue border and a circular-arrow indicator. Click a glowing tile to rotate
-it clockwise by 90 degrees. Rotation takes ~180ms and has a ~350ms cooldown.
-Tiles occupied by the fish cannot be rotated. The graph updates atomically
-when the rotation animation completes.
+12 selected maze tiles are rotatable. Click a glowing tile to rotate it
+clockwise by 90 degrees. Rotation takes ~180ms with a ~350ms cooldown.
+Tiles occupied by the fish or cat cannot be rotated.
 
-**Not yet implemented:** cat AI, blind-box endings, final art, audio.
+After a 10-second countdown, a cat spawns and chases the fish using A*
+pathfinding on the maze graph. The cat replans when tiles rotate, the fish
+moves, or a fallback interval expires. Rotating tiles can block the cat's
+path. If no path exists, the cat waits and retries. If the cat catches the
+fish, a loss result is shown with options to restart or return to the menu.
+
+**Not yet implemented:** blind-box endings, final art, audio.
+
+## Controls
+
+| Input         | Action                         |
+| ------------- | ------------------------------ |
+| WASD / Arrows | Move fish                      |
+| Mouse click   | Rotate a rotatable tile 90° CW |
+| Escape        | Return to Main Menu            |
 
 ## Scope Exclusions
 

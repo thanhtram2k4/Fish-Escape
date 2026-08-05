@@ -9,8 +9,17 @@ export const FISH_SPEED = 180;
 /** Cat movement speed in pixels per second (slightly slower than fish). */
 export const CAT_SPEED = 150;
 
-/** Cat activation delay in seconds. */
-export const CAT_DELAY_SECONDS = 10;
+/** Cat activation delay in milliseconds. */
+export const CAT_DELAY_MS = 10000;
+
+/** Cat replan fallback interval in milliseconds. */
+export const CAT_REPLAN_FALLBACK_MS = 500;
+
+/** Catch radius in pixels. */
+export const CATCH_RADIUS_PIXELS = 18;
+
+/** Cat blocked retry interval in milliseconds. */
+export const CAT_BLOCKED_RETRY_MS = 400;
 
 /** Direction buffer window in milliseconds. */
 export const DIRECTION_BUFFER_MS = 150;

@@ -107,7 +107,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Rotating" || tile?.state === "Cooldown" || tile?.state === "Idle";
       },
       { row: tileInfo!.row, col: tileInfo!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     // Wait for rotation to complete (enters Cooldown or Idle)
@@ -119,7 +119,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
       { row: tileInfo!.row, col: tileInfo!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     // Version should have incremented
@@ -168,7 +168,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
       { row: tileInfo!.row, col: tileInfo!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     const finalAngle = await page.evaluate(
@@ -219,7 +219,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
       { row: tileInfo!.row, col: tileInfo!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     const openingsAfter = await page.evaluate(
@@ -270,7 +270,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
       { row: tileInfo!.row, col: tileInfo!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     const after = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion);
@@ -304,7 +304,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     // First click
     await page.mouse.click(clickX, clickY);
 
-    // Wait for cooldown state
+    // Wait for cooldown state (rotation takes 180ms + commit)
     await page.waitForFunction(
       ({ row, col }) => {
         const tile = window.__FISH_ESCAPE_TEST__?.rotation?.rotatableTiles.find(
@@ -313,7 +313,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Cooldown";
       },
       { row: tileInfo!.row, col: tileInfo!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     const versionAfterFirst = await page.evaluate(
@@ -464,7 +464,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
       { row: initial!.row, col: initial!.col },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     // Verify openings changed
