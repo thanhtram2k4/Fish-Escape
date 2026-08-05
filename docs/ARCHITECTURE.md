@@ -251,8 +251,35 @@ Separation: `maze/domain/` has no Phaser imports. `maze/rendering/MazeRenderer` 
 - `RotatableTileView` reads `getVisualAngleDegrees()` for smooth animation.
 - `MazeGraph.canMove()` always uses committed openings only.
 
+## Catch Detection (Phase 04.1)
+
+- Uses interpolated visual positions for both fish and cat (not cell centers).
+- Fish exposes `visualX`/`visualY` read-only properties reflecting its current interpolated pixel position.
+- Cat's `positionInfo.pixelX`/`pixelY` are already interpolated during transit.
+- Catch triggers when Euclidean pixel distance <= configured `CATCH_RADIUS_PIXELS` (18px).
+- Frame-rate independent: checked every update, but catch resolves exactly once.
+
+## Blocked Indicator Lifecycle (Phase 04.1)
+
+- A single reusable `Phaser.GameObjects.Text` ("?") is created once in `GameplayScene.create()`.
+- Visibility toggled in `drawCat()`: shown when cat state is Blocked, hidden otherwise.
+- Position updates to follow the cat when visible.
+- Hidden on restart, destroyed on scene shutdown.
+- No ephemeral text objects created per frame.
+
+## Test Instrumentation Boundary (Phase 04.1)
+
+- `initTestBridge()` creates `window.__FISH_ESCAPE_TEST__` in all builds for read-only diagnostics.
+- Mutation helpers (`advanceTime`) are gated on `__STRIP_TEST_HOOKS__` (Vite define).
+- Default builds (`npm run build`) include mutation helpers for Playwright test compatibility.
+- Production deploys should use `STRIP_TEST_HOOKS=true npm run build` to strip them.
+- The `__STRIP_TEST_HOOKS__` flag is dead-code-eliminated by Vite/Rollup at build time.
+- No visible cheat controls are rendered in any build.
+
 ## Testing Strategy
 
 - **Unit tests (Vitest):** Direction, MazeCell, MazeGraph, MazeValidator, FishMovement, GameStateMachine, RotationCoordinator, AStarPathfinder, CatStateMachine, CatChaseController, CountdownController, CatOccupancy.
-- **Browser tests (Playwright):** Scene transitions, maze readiness, fish position, movement validity, wall blocking, restart cleanup, tile rotation, graph version, cooldown, occupancy rejection, scene re-entry, cat countdown, cat spawn, cat movement, cat replanning, cat occupancy, catch detection, restart lifecycle.
+- **Browser tests (Playwright):** Scene transitions, maze readiness, fish position, movement validity, wall blocking, restart cleanup, tile rotation, graph version, cooldown, occupancy rejection, scene re-entry, cat countdown, cat spawn, cat movement, cat replanning, cat occupancy, catch detection, restart lifecycle, screenshot evidence.
+- **Shared helpers** (`tests/browser/helpers.ts`): `goToGameplay`, `pressEscape`, `advanceTime`, `getMazeClickCoords` — eliminate flaky keyboard/timing patterns.
+- `pressEscape` uses `keyboard.down` + 100ms hold + `keyboard.up` to ensure Phaser's `JustDown` detects the key reliably under load.
 - Pure domain logic has zero Phaser imports and is fully unit-testable.

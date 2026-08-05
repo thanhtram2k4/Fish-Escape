@@ -87,6 +87,14 @@ Allowed commands:
 - Track all asset licenses in `docs/ASSET_LICENSES.md`.
 - Original art only or properly licensed assets.
 
+## Test instrumentation
+
+- Test mutation bridges (advanceTime) must never be exposed in production deploys.
+- Build with `STRIP_TEST_HOOKS=true npm run build` for production.
+- Do not accept browser test flakiness solved only by increasing retries.
+- All browser tests must pass with `--retries=0` consistently.
+- Use `pressEscape` helper (key hold pattern) for reliable Escape detection.
+
 ## Stop conditions
 
 - Phase scope exceeded

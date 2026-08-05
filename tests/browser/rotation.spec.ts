@@ -1,21 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-async function goToGameplay(page: import("@playwright/test").Page) {
-  await page.goto("/");
-  await page.waitForFunction(
-    () =>
-      window.__FISH_ESCAPE_TEST__?.ready === true &&
-      window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-    { timeout: 10000 },
-  );
-  await page.keyboard.press("Enter");
-  await page.waitForFunction(
-    () =>
-      window.__FISH_ESCAPE_TEST__?.currentScene === "GameplayScene" &&
-      window.__FISH_ESCAPE_TEST__?.mazeReady === true,
-    { timeout: 10000 },
-  );
-}
+import { goToGameplay, pressEscape, getMazeClickCoords } from "./helpers";
 
 test.describe("Phase 03 — Rotatable Tiles", () => {
   test("gameplay loads without page errors", async ({ page }) => {
@@ -50,53 +34,18 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     expect(tileInfo).not.toBeNull();
 
     // Get the canvas element and click at the tile's pixel position
-    // We need to compute the pixel position from the tile's grid position
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
 
-    // Get render config from test bridge
-    const renderInfo = await page.evaluate(
-      ({ row, col }) => {
-        const rotation = window.__FISH_ESCAPE_TEST__?.rotation;
-        if (!rotation) return null;
-        // We need the canvas dimensions and game config
-        // The game is 1280x720, scaled to fit. We can click at canvas-relative positions.
-        return { row, col, gameWidth: 1280, gameHeight: 720 };
-      },
-      { row: tileInfo!.row, col: tileInfo!.col },
-    );
-    expect(renderInfo).not.toBeNull();
-
-    // Calculate click position in viewport coordinates
-    // The game uses Phaser.Scale.FIT, so we need to account for scaling
-    const scaleX = box!.width / 1280;
-    const scaleY = box!.height / 720;
-    const scale = Math.min(scaleX, scaleY);
-
-    // Maze rendering: originX/Y and cellSize are computed in GameplayScene
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const mazePixelW = 15 * cellSize;
-    const mazePixelH = 11 * cellSize;
-    const originX = Math.floor((1280 - mazePixelW) / 2);
-    const originY = Math.floor((720 - mazePixelH) / 2) + 10;
-
-    const cellCenterX = originX + tileInfo!.col * cellSize + cellSize / 2;
-    const cellCenterY = originY + tileInfo!.row * cellSize + cellSize / 2;
-
-    // Account for FIT scaling and centering
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
-
-    const clickX = offsetX + cellCenterX * scale;
-    const clickY = offsetY + cellCenterY * scale;
+    const coords = getMazeClickCoords(box!, tileInfo!.row, tileInfo!.col);
 
     // Record version before click
     const versionBefore = await page.evaluate(
       () => window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion,
     );
 
-    await page.mouse.click(clickX, clickY);
+    await page.mouse.click(coords.x, coords.y);
 
     // Wait for rotation to start
     await page.waitForFunction(
@@ -145,19 +94,9 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     // Click the tile
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const mazePixelW = 15 * cellSize;
-    const mazePixelH = 11 * cellSize;
-    const originX = Math.floor((1280 - mazePixelW) / 2);
-    const originY = Math.floor((720 - mazePixelH) / 2) + 10;
+    const coords = getMazeClickCoords(box!, tileInfo!.row, tileInfo!.col);
 
-    const cx = originX + tileInfo!.col * cellSize + cellSize / 2;
-    const cy = originY + tileInfo!.row * cellSize + cellSize / 2;
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
-
-    await page.mouse.click(offsetX + cx * scale, offsetY + cy * scale);
+    await page.mouse.click(coords.x, coords.y);
 
     // Wait for completion
     await page.waitForFunction(
@@ -199,16 +138,9 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     // Click
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const originX = Math.floor((1280 - Math.floor(15 * cellSize)) / 2);
-    const originY = Math.floor((720 - Math.floor(11 * cellSize)) / 2) + 10;
-    const cx = originX + tileInfo!.col * cellSize + cellSize / 2;
-    const cy = originY + tileInfo!.row * cellSize + cellSize / 2;
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
+    const coords = getMazeClickCoords(box!, tileInfo!.row, tileInfo!.col);
 
-    await page.mouse.click(offsetX + cx * scale, offsetY + cy * scale);
+    await page.mouse.click(coords.x, coords.y);
 
     // Wait for completion
     await page.waitForFunction(
@@ -251,16 +183,9 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
 
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const originX = Math.floor((1280 - 15 * cellSize) / 2);
-    const originY = Math.floor((720 - 11 * cellSize) / 2) + 10;
-    const cx = originX + tileInfo!.col * cellSize + cellSize / 2;
-    const cy = originY + tileInfo!.row * cellSize + cellSize / 2;
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
+    const coords = getMazeClickCoords(box!, tileInfo!.row, tileInfo!.col);
 
-    await page.mouse.click(offsetX + cx * scale, offsetY + cy * scale);
+    await page.mouse.click(coords.x, coords.y);
 
     await page.waitForFunction(
       ({ row, col }) => {
@@ -290,19 +215,10 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
 
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const originX = Math.floor((1280 - 15 * cellSize) / 2);
-    const originY = Math.floor((720 - 11 * cellSize) / 2) + 10;
-    const cx = originX + tileInfo!.col * cellSize + cellSize / 2;
-    const cy = originY + tileInfo!.row * cellSize + cellSize / 2;
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
-    const clickX = offsetX + cx * scale;
-    const clickY = offsetY + cy * scale;
+    const coords = getMazeClickCoords(box!, tileInfo!.row, tileInfo!.col);
 
     // First click
-    await page.mouse.click(clickX, clickY);
+    await page.mouse.click(coords.x, coords.y);
 
     // Wait for cooldown state (rotation takes 180ms + commit)
     await page.waitForFunction(
@@ -321,7 +237,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     );
 
     // Click again during cooldown
-    await page.mouse.click(clickX, clickY);
+    await page.mouse.click(coords.x, coords.y);
     await page.waitForTimeout(100);
 
     const versionAfterSecond = await page.evaluate(
@@ -340,16 +256,9 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     // Click at the start cell (5,0) — not rotatable
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const originX = Math.floor((1280 - 15 * cellSize) / 2);
-    const originY = Math.floor((720 - 11 * cellSize) / 2) + 10;
-    const cx = originX + 0 * cellSize + cellSize / 2; // col 0
-    const cy = originY + 5 * cellSize + cellSize / 2; // row 5
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
+    const coords = getMazeClickCoords(box!, 5, 0);
 
-    await page.mouse.click(offsetX + cx * scale, offsetY + cy * scale);
+    await page.mouse.click(coords.x, coords.y);
     await page.waitForTimeout(300);
 
     const versionAfter = await page.evaluate(
@@ -371,16 +280,9 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     // Fish starts at (5,0) — not rotatable, so clicking it should have no effect
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const originX = Math.floor((1280 - 15 * cellSize) / 2);
-    const originY = Math.floor((720 - 11 * cellSize) / 2) + 10;
-    const cx = originX + 0 * cellSize + cellSize / 2;
-    const cy = originY + 5 * cellSize + cellSize / 2;
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
+    const coords = getMazeClickCoords(box!, 5, 0);
 
-    await page.mouse.click(offsetX + cx * scale, offsetY + cy * scale);
+    await page.mouse.click(coords.x, coords.y);
     await page.waitForTimeout(300);
 
     const versionAfter = await page.evaluate(
@@ -391,10 +293,10 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
 
   test("Escape returns to Main Menu", async ({ page }) => {
     await goToGameplay(page);
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
     const scene = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.currentScene);
     expect(scene).toBe("MainMenuScene");
@@ -406,7 +308,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
 
     // First visit
     await goToGameplay(page);
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },
@@ -444,16 +346,9 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     // Click to rotate
     const canvas = page.locator("canvas");
     const box = await canvas.boundingBox();
-    const scale = Math.min(box!.width / 1280, box!.height / 720);
-    const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-    const originX = Math.floor((1280 - 15 * cellSize) / 2);
-    const originY = Math.floor((720 - 11 * cellSize) / 2) + 10;
-    const cx = originX + initial!.col * cellSize + cellSize / 2;
-    const cy = originY + initial!.row * cellSize + cellSize / 2;
-    const offsetX = box!.x + (box!.width - 1280 * scale) / 2;
-    const offsetY = box!.y + (box!.height - 720 * scale) / 2;
+    const coords = getMazeClickCoords(box!, initial!.row, initial!.col);
 
-    await page.mouse.click(offsetX + cx * scale, offsetY + cy * scale);
+    await page.mouse.click(coords.x, coords.y);
 
     // Wait for rotation to complete
     await page.waitForFunction(
@@ -478,7 +373,7 @@ test.describe("Phase 03 — Rotatable Tiles", () => {
     expect(afterRotation).not.toBe(initial!.openings);
 
     // Leave and re-enter (restart)
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },

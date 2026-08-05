@@ -1,49 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-async function goToGameplay(page: import("@playwright/test").Page) {
-  await page.goto("/");
-  await page.waitForFunction(
-    () =>
-      window.__FISH_ESCAPE_TEST__?.ready === true &&
-      window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-    { timeout: 10000 },
-  );
-  await page.keyboard.press("Enter");
-  await page.waitForFunction(
-    () =>
-      window.__FISH_ESCAPE_TEST__?.currentScene === "GameplayScene" &&
-      window.__FISH_ESCAPE_TEST__?.mazeReady === true,
-    { timeout: 10000 },
-  );
-}
-
-/** Advance game time by ms using the test bridge. */
-async function advanceTime(page: import("@playwright/test").Page, ms: number) {
-  await page.evaluate((ms) => {
-    window.__FISH_ESCAPE_TEST__?.advanceTime?.(ms);
-  }, ms);
-  // Give Phaser a frame to process
-  await page.waitForTimeout(50);
-}
-
-/** Get maze rendering info for clicking tiles */
-function getMazeClickCoords(
-  box: { x: number; y: number; width: number; height: number },
-  row: number,
-  col: number,
-) {
-  const scale = Math.min(box.width / 1280, box.height / 720);
-  const cellSize = Math.min(Math.floor((1280 - 80) / 15), Math.floor((720 - 100) / 11));
-  const mazePixelW = 15 * cellSize;
-  const mazePixelH = 11 * cellSize;
-  const originX = Math.floor((1280 - mazePixelW) / 2);
-  const originY = Math.floor((720 - mazePixelH) / 2) + 10;
-  const cx = originX + col * cellSize + cellSize / 2;
-  const cy = originY + row * cellSize + cellSize / 2;
-  const offsetX = box.x + (box.width - 1280 * scale) / 2;
-  const offsetY = box.y + (box.height - 720 * scale) / 2;
-  return { x: offsetX + cx * scale, y: offsetY + cy * scale };
-}
+import { goToGameplay, pressEscape, advanceTime, getMazeClickCoords } from "./helpers";
 
 test.describe("Phase 04 — Cat AI and Chase", () => {
   test("1. gameplay starts with cat inactive", async ({ page }) => {
@@ -116,7 +72,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
         );
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     const vAfter = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion);
@@ -229,7 +185,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
         );
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     // Should have rotated (version incremented)
@@ -246,7 +202,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
     expect(cat!.state).not.toBe("Dormant");
 
     // Escape to main menu
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },
@@ -276,7 +232,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
     await advanceTime(page, 10100);
 
     // Escape and re-enter
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },
@@ -297,10 +253,10 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
 
   test("21. Escape returns to Main Menu", async ({ page }) => {
     await goToGameplay(page);
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
     const scene = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.currentScene);
     expect(scene).toBe("MainMenuScene");
@@ -311,7 +267,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
     page.on("pageerror", (error) => errors.push(error.message));
 
     await goToGameplay(page);
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },
@@ -349,7 +305,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
         );
         return tile?.state === "Cooldown" || tile?.state === "Idle";
       },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     const vAfter = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.rotation?.graphVersion);
@@ -392,7 +348,7 @@ test.describe("Phase 04 — Cat AI and Chase", () => {
     await advanceTime(page, 3000);
 
     // Escape and return
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },

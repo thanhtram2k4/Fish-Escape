@@ -57,6 +57,7 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
   private countdownText: Phaser.GameObjects.Text | null = null;
   private threatText: Phaser.GameObjects.Text | null = null;
   private resultOverlay: Phaser.GameObjects.Container | null = null;
+  private blockedIndicator: Phaser.GameObjects.Text | null = null;
   private catchCount: number = 0;
   private lastDisplayedCountdownSecond: number = -1;
 
@@ -203,6 +204,18 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
       .setOrigin(0.5, 0)
       .setVisible(false);
 
+    // Blocked indicator — reusable single text object (hidden until needed)
+    this.blockedIndicator = this.add
+      .text(0, 0, "?", {
+        fontSize: "14px",
+        color: "#ffeb3b",
+        fontFamily: "Arial, sans-serif",
+        fontStyle: "bold",
+      })
+      .setOrigin(0.5, 0.5)
+      .setVisible(false)
+      .setDepth(50);
+
     // Instructions
     this.instructionsText = this.add
       .text(
@@ -220,8 +233,8 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
     // Transition to PLAYING immediately (countdown handles cat delay)
     this.gameState.transition(GamePhase.PLAYING);
 
-    // Set up test bridge time advancement
-    if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    // Set up test bridge time advancement (stripped with STRIP_TEST_HOOKS=true)
+    if (!__STRIP_TEST_HOOKS__ && typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
       window.__FISH_ESCAPE_TEST__.advanceTime = (ms: number) => {
         this.advanceGameTime(ms);
       };
@@ -361,8 +374,12 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
       this.catChaseController.state !== CatState.Disabled
     ) {
       const fishPos = this.fishController.gridPosition;
-      const fishCenter = this.mazeRenderer!.cellCenter(fishPos);
-      const caught = this.catChaseController.update(delta, fishPos, fishCenter.x, fishCenter.y);
+      const caught = this.catChaseController.update(
+        delta,
+        fishPos,
+        this.fishController.visualX,
+        this.fishController.visualY,
+      );
 
       if (caught) {
         this.handleCatch();
@@ -539,6 +556,9 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
     if (this.catGraphics) {
       this.catGraphics.clear();
     }
+    if (this.blockedIndicator) {
+      this.blockedIndicator.setVisible(false);
+    }
 
     // Reset countdown display
     if (this.countdownText) {
@@ -632,25 +652,16 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
       y + size * 0.15,
     );
 
-    // Blocked state: confusion indicator
-    if (catState === CatState.Blocked) {
-      g.fillStyle(0xffffff);
-      const time = this.time.now;
-      const wobble = Math.sin(time * 0.01) * 3;
-      g.fillStyle(0xffeb3b);
-      const qx = x + size * 0.6 + wobble;
-      const qy = y - size * 0.8;
-      // Draw a small "?" near the cat
-      const qText = this.add
-        .text(qx, qy, "?", {
-          fontSize: "14px",
-          color: "#ffeb3b",
-          fontFamily: "Arial, sans-serif",
-          fontStyle: "bold",
-        })
-        .setOrigin(0.5, 0.5);
-      // Remove after a frame by storing and cleaning
-      this.time.delayedCall(50, () => qText.destroy());
+    // Blocked state: show reusable confusion indicator
+    if (this.blockedIndicator) {
+      if (catState === CatState.Blocked) {
+        const time = this.time.now;
+        const wobble = Math.sin(time * 0.01) * 3;
+        this.blockedIndicator.setPosition(x + size * 0.6 + wobble, y - size * 0.8);
+        this.blockedIndicator.setVisible(true);
+      } else {
+        this.blockedIndicator.setVisible(false);
+      }
     }
 
     // Catching state: brief pose
@@ -762,7 +773,7 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
     }
 
     // Clean up test bridge advanceTime
-    if (typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
+    if (!__STRIP_TEST_HOOKS__ && typeof window !== "undefined" && window.__FISH_ESCAPE_TEST__) {
       window.__FISH_ESCAPE_TEST__.advanceTime = undefined;
     }
 
@@ -784,6 +795,9 @@ export class GameplayScene extends Phaser.Scene implements TileClickHandler {
 
     this.catGraphics?.destroy();
     this.catGraphics = null;
+
+    this.blockedIndicator?.destroy();
+    this.blockedIndicator = null;
 
     this.countdownText?.destroy();
     this.countdownText = null;

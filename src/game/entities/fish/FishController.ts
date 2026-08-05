@@ -99,6 +99,16 @@ export class FishController {
     return this._movementState === "moving" && this.targetGridPos !== null;
   }
 
+  /** Current interpolated visual X position in pixels. */
+  get visualX(): number {
+    return this.pixelX;
+  }
+
+  /** Current interpolated visual Y position in pixels. */
+  get visualY(): number {
+    return this.pixelY;
+  }
+
   get enabled(): boolean {
     return this._enabled;
   }

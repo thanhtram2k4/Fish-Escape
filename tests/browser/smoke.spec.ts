@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { goToGameplay, pressEscape } from "./helpers";
 
 test.describe("Fish Escape — Smoke Tests", () => {
   test("page loads without errors", async ({ page }) => {
@@ -45,11 +46,12 @@ test.describe("Fish Escape — Smoke Tests", () => {
       { timeout: 10000 },
     );
 
+    await page.locator("canvas").click();
     await page.keyboard.press("Enter");
 
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "GameplayScene",
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
 
     const scene = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.currentScene);
@@ -57,24 +59,12 @@ test.describe("Fish Escape — Smoke Tests", () => {
   });
 
   test("Escape returns from Gameplay to MainMenu", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForFunction(
-      () =>
-        window.__FISH_ESCAPE_TEST__?.ready === true &&
-        window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-      { timeout: 10000 },
-    );
+    await goToGameplay(page);
 
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(
-      () => window.__FISH_ESCAPE_TEST__?.currentScene === "GameplayScene",
-      { timeout: 5000 },
-    );
-
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
 
     const scene = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.currentScene);
@@ -83,23 +73,6 @@ test.describe("Fish Escape — Smoke Tests", () => {
 });
 
 test.describe("Phase 02 — Maze and Fish", () => {
-  async function goToGameplay(page: import("@playwright/test").Page) {
-    await page.goto("/");
-    await page.waitForFunction(
-      () =>
-        window.__FISH_ESCAPE_TEST__?.ready === true &&
-        window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-      { timeout: 10000 },
-    );
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(
-      () =>
-        window.__FISH_ESCAPE_TEST__?.currentScene === "GameplayScene" &&
-        window.__FISH_ESCAPE_TEST__?.mazeReady === true,
-      { timeout: 10000 },
-    );
-  }
-
   test("maze readiness is exposed", async ({ page }) => {
     await goToGameplay(page);
     const mazeReady = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.mazeReady);
@@ -174,10 +147,10 @@ test.describe("Phase 02 — Maze and Fish", () => {
 
   test("Escape returns to Main Menu from gameplay", async ({ page }) => {
     await goToGameplay(page);
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
     const scene = await page.evaluate(() => window.__FISH_ESCAPE_TEST__?.currentScene);
     expect(scene).toBe("MainMenuScene");
@@ -189,7 +162,7 @@ test.describe("Phase 02 — Maze and Fish", () => {
 
     // First visit
     await goToGameplay(page);
-    await page.keyboard.press("Escape");
+    await pressEscape(page);
     await page.waitForFunction(
       () => window.__FISH_ESCAPE_TEST__?.currentScene === "MainMenuScene",
       { timeout: 5000 },

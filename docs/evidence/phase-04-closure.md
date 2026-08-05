@@ -145,8 +145,15 @@ separate processes.
 
 ## Screenshot Paths
 
-No automated screenshots were captured. Manual browser verification was not
-performed (no supported browser automation in this environment).
+Screenshots captured in Phase 04.1 stabilization. See `phase-04-1-closure.md`.
+
+## Phase 04.1 Stabilization
+
+See `phase-04-1-closure.md` for corrections to:
+- TestBridge production safety
+- Browser test flakiness (Escape key detection)
+- Blocked indicator lifecycle (ephemeral object leak)
+- Catch fairness (interpolated fish position)
 
 ## Known Limitations
 
