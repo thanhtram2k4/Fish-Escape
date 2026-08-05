@@ -124,8 +124,35 @@ src/
     assets/                   Asset key constants
 ```
 
+## Maze Domain (Implemented Phase 02)
+
+All maze logic is pure TypeScript with zero Phaser imports:
+
+- **Direction** — enum with N/E/S/W, plus `oppositeDirection`, `rowDelta`, `colDelta` utilities.
+- **MazeCell** — uses a bitmask (`OpeningsMask`) for open edges. `rotateOpenings90CW()` shifts N→E→S→W→N.
+- **MazeGraph** — grid of cells with `canMove(pos, dir)` enforcing reciprocal openings. Exposes `getConnectedNeighbors`, `getValidDirections`, occupancy, rotation, and a version counter.
+- **MazeValidator** — checks level definitions for duplicates, bounds, one-sided connections, missing start, missing exits.
+- **Level definitions** — typed cell arrays (e.g., `levels/phase02.ts`) with start, exit anchors, and optional rotatable flags.
+
+Separation: `maze/domain/` has no Phaser imports. `maze/rendering/MazeRenderer` reads from `MazeGraph` and draws with Phaser Graphics.
+
+## Fish Movement (Implemented Phase 02)
+
+- **FishController** — grid-based movement with smooth pixel interpolation.
+- Movement validated against `MazeGraph.canMove()` (graph is source of truth, not physics).
+- Frame-rate independent via delta time.
+- Direction buffering: a direction pressed while moving is remembered and executed upon arrival at the next cell.
+- Speed configured in `config/gameplay-config.ts` (`FISH_SPEED = 180 px/s`).
+- Fish updates MazeGraph occupancy on cell entry/exit.
+
+## Input (Implemented Phase 02)
+
+- **InputController** — WASD + arrow keys mapped to Direction enum.
+- Prevents browser scrolling on arrow keys.
+- Cleans up all listeners on `destroy()` to avoid duplicates across scene restarts.
+
 ## Testing Strategy
 
-- **Unit tests (Vitest):** MazeGraph, MazeCell, AStarPathfinder, EndingRandomizer, GameStateMachine.
-- **Browser tests (Playwright):** Scene transitions, canvas rendering, keyboard input, no JS errors.
+- **Unit tests (Vitest):** Direction, MazeCell, MazeGraph, MazeValidator, FishMovement, GameStateMachine.
+- **Browser tests (Playwright):** Scene transitions, maze readiness, fish position, movement validity, wall blocking, restart cleanup.
 - Pure domain logic has zero Phaser imports and is fully unit-testable.

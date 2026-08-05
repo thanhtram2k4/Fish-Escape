@@ -69,6 +69,14 @@ vercel            # preview deployment (requires approval)
 vercel --prod     # production deployment (HUMAN APPROVAL REQUIRED)
 ```
 
+## Current State (Phase 02)
+
+A gray-box 15x11 maze is rendered and the fish can navigate through it
+using WASD or arrow keys. Walls block movement. The maze has a start position,
+multiple intersections, loops, dead ends, and three exit anchors.
+
+**Not yet implemented:** tile rotation, cat AI, blind-box endings, final art, audio.
+
 ## Scope Exclusions
 
 - No backend, database, or server-side logic

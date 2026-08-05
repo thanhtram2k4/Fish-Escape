@@ -1,8 +1,20 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT } from "../config/game-config";
-import { updateTestBridge } from "../core/TestBridge";
+import { updateTestBridge, updateTestBridgeFish, updateTestBridgeMaze } from "../core/TestBridge";
+import { MazeGraph } from "../maze/domain";
+import { validateMazeLevel } from "../maze/domain/MazeValidator";
+import { MazeRenderer } from "../maze/rendering/MazeRenderer";
+import { FishController } from "../entities/fish/FishController";
+import { InputController } from "../input/InputController";
+import { createPhase02Level, PHASE_02_ROWS, PHASE_02_COLS } from "../maze/domain/levels/phase02";
 
 export class GameplayScene extends Phaser.Scene {
+  private mazeGraph: MazeGraph | null = null;
+  private mazeRenderer: MazeRenderer | null = null;
+  private fishController: FishController | null = null;
+  private inputController: InputController | null = null;
+  private escapeKey: Phaser.Input.Keyboard.Key | null = null;
+
   constructor() {
     super({ key: "GameplayScene" });
   }
@@ -12,82 +24,124 @@ export class GameplayScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x0a3d62);
 
     // Water effect — layered translucent ellipses
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 6; col++) {
-        const x = 120 + col * 220 + (row % 2) * 110;
-        const y = 100 + row * 180;
-        this.add.ellipse(x, y, 200, 60, 0x1a5276, 0.15);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 5; col++) {
+        const x = 130 + col * 280 + (row % 2) * 140;
+        const y = 80 + row * 280;
+        this.add.ellipse(x, y, 260, 50, 0x1a5276, 0.08);
       }
     }
 
-    // Maze area frame
-    const mazeX = 140;
-    const mazeY = 60;
-    const mazeW = 1000;
-    const mazeH = 600;
+    // Create maze
+    const levelCells = createPhase02Level();
+    const validation = validateMazeLevel(PHASE_02_ROWS, PHASE_02_COLS, levelCells);
+    if (!validation.valid) {
+      console.error("Maze validation failed:", validation.errors);
+      // Still render what we can, but log errors
+    }
 
-    const frame = this.add.rectangle(
-      mazeX + mazeW / 2,
-      mazeY + mazeH / 2,
-      mazeW,
-      mazeH,
-      0x0d2137,
-      0.8,
+    this.mazeGraph = new MazeGraph({
+      rows: PHASE_02_ROWS,
+      cols: PHASE_02_COLS,
+      cells: levelCells,
+    });
+
+    // Calculate render config to center maze
+    const cellSize = Math.min(
+      Math.floor((GAME_WIDTH - 80) / PHASE_02_COLS),
+      Math.floor((GAME_HEIGHT - 100) / PHASE_02_ROWS),
     );
-    frame.setStrokeStyle(3, 0x4fc3f7);
+    const mazePixelW = PHASE_02_COLS * cellSize;
+    const mazePixelH = PHASE_02_ROWS * cellSize;
+    const originX = Math.floor((GAME_WIDTH - mazePixelW) / 2);
+    const originY = Math.floor((GAME_HEIGHT - mazePixelH) / 2) + 10;
 
-    // Placeholder fish (simple triangle/diamond shape)
-    const fishX = mazeX + 80;
-    const fishY = mazeY + mazeH / 2;
+    this.mazeRenderer = new MazeRenderer(this, this.mazeGraph, {
+      originX,
+      originY,
+      cellSize,
+    });
 
-    const fish = this.add.polygon(fishX, fishY, [0, -15, 25, 0, 0, 15, -10, 0], 0xff9800);
-    fish.setStrokeStyle(2, 0xffb74d);
+    // Create fish
+    this.fishController = new FishController(this, this.mazeGraph, this.mazeRenderer);
 
-    // Fish eye
-    this.add.circle(fishX + 8, fishY - 4, 3, 0xffffff);
-    this.add.circle(fishX + 9, fishY - 4, 1.5, 0x000000);
+    // Create input
+    this.inputController = new InputController(this);
 
-    // Placeholder text
-    const infoText = this.add.text(
-      GAME_WIDTH / 2,
-      mazeY + mazeH / 2,
-      "Gameplay systems begin in Phase 02\n\nMaze, movement, cat AI, and blind-box exits\nwill be implemented in upcoming phases.",
-      {
-        fontSize: "22px",
-        color: "#81d4fa",
-        fontFamily: "Arial, sans-serif",
-        align: "center",
-        lineSpacing: 8,
-      },
-    );
-    infoText.setOrigin(0.5, 0.5);
+    // Escape to return to menu
+    this.escapeKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, false);
 
-    // Phase indicator
+    // Instructions
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 30, "Phase 01 — Foundation", {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 16, "Move: WASD / Arrow Keys    Escape: Main Menu", {
         fontSize: "14px",
-        color: "#4fc3f7",
+        color: "#81d4fa",
         fontFamily: "Arial, sans-serif",
       })
       .setOrigin(0.5, 0.5);
 
-    // Escape to return to menu
-    this.input.keyboard?.on("keydown-ESC", () => {
-      this.scene.start("MainMenuScene");
-    });
-
-    // Prevent browser scroll
-    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) {
-        event.preventDefault();
-      }
-    });
-
-    // Temporary: press R to go to result scene (for testing flow)
-    this.input.keyboard?.on("keydown-R", () => {
-      this.scene.start("ResultScene", { outcome: "water" });
-    });
-
     updateTestBridge("GameplayScene", true);
+    updateTestBridgeMaze(true);
+    this.updateFishTestBridge();
+  }
+
+  update(_time: number, delta: number): void {
+    if (!this.fishController || !this.inputController || !this.mazeGraph) return;
+
+    // Check escape
+    if (this.escapeKey && Phaser.Input.Keyboard.JustDown(this.escapeKey)) {
+      this.cleanupAndTransition("MainMenuScene");
+      return;
+    }
+
+    // Read input and request movement
+    const dir = this.inputController.getDirection();
+    if (dir !== null) {
+      this.fishController.requestMove(dir);
+    }
+
+    // Update fish
+    this.fishController.update(delta);
+
+    // Update test bridge
+    this.updateFishTestBridge();
+  }
+
+  private updateFishTestBridge(): void {
+    if (!this.fishController) return;
+    const pos = this.fishController.gridPosition;
+    updateTestBridgeFish(
+      pos.row,
+      pos.col,
+      this.fishController.movementState,
+      this.fishController.getValidDirections(),
+    );
+  }
+
+  private cleanupAndTransition(scene: string): void {
+    this.cleanup();
+    this.scene.start(scene);
+  }
+
+  private cleanup(): void {
+    this.inputController?.destroy();
+    this.inputController = null;
+
+    this.fishController?.destroy();
+    this.fishController = null;
+
+    this.mazeRenderer?.destroy();
+    this.mazeRenderer = null;
+
+    if (this.escapeKey) {
+      this.input.keyboard?.removeKey(this.escapeKey);
+      this.escapeKey = null;
+    }
+
+    this.mazeGraph = null;
+  }
+
+  shutdown(): void {
+    this.cleanup();
   }
 }
